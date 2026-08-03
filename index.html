@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorpresa del Día de la Novia ❤️</title>
+    <!-- Importamos una fuente bonita -->
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: linear-gradient(to top, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Arial', sans-serif; /* Usamos una fuente más clara para el texto */
+            user-select: none;
+        }
+
+        /* Botón para iniciar la magia */
+        #btn-iniciar {
+            padding: 20px 40px;
+            font-size: 2rem;
+            color: white;
+            background-color: #d81b60;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            z-index: 20;
+            transition: transform 0.2s, background-color 0.2s;
+            font-family: 'Pacifico', cursive; /* El botón sí tiene fuente cursiva */
+        }
+
+        #btn-iniciar:hover {
+            transform: scale(1.1);
+            background-color: #c2185b;
+        }
+
+        /* Los conejitos */
+        .conejito {
+            position: absolute;
+            bottom: 20px;
+            font-size: 6rem;
+            z-index: 5;
+            transition: transform 0.1s;
+        }
+
+        #conejito-izq { left: 5%; }
+        #conejito-der { right: 5%; transform: scaleX(-1); /* Volteamos el conejo derecho */ }
+
+        /* Los corazones que se disparan */
+        .corazon {
+            position: absolute;
+            font-size: 14px; /* Un poco más grandes para rellenar mejor */
+            left: 0; 
+            top: 0;
+            pointer-events: none;
+            z-index: 8;
+            will-change: transform;
+        }
+
+        /* El texto final (está oculto al inicio) */
+        #mensaje {
+            position: absolute;
+            color: transparent; /* Ocultamos el texto real para que no se vea */
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="btn-iniciar">Toca aquí ❤️</button>
+
+    <div id="conejito-izq" class="conejito" style="display: none;">🐰</div>
+    <div id="conejito-der" class="conejito" style="display: none;">🐰</div>
+
+    <!-- El texto que se formará (lo ocultamos) -->
+    <div id="mensaje" style="display: none;"></div>
+
+    <script>
+        const btnIniciar = document.getElementById('btn-iniciar');
+        const conejoIzq = document.getElementById('conejito-izq');
+        const conejoDer = document.getElementById('conejito-der');
+        
+        let targets = []; // Aquí guardaremos las coordenadas del texto
+
+        // 1. Generar el mapa de coordenadas del texto
+        function prepararTexto() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            // Ajustar el tamaño de la letra y la separación de renglones
+            const fontSize = Math.min(window.innerWidth / 12, 65); 
+            ctx.font = `900 ${fontSize}px Arial, sans-serif`; // Fuente ultra gruesa y clara
+            ctx.fillStyle = "black"; // Color sólido para extraer píxeles
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            // Dibujar el texto en el canvas invisible
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            // Aumenté el espacio entre líneas a 1.5 para que no se vean amontonadas
+            const linea = fontSize * 1.5; 
+
+            // Dibujamos las 4 líneas centradas
+            ctx.fillText("Feliz Día", centerX, centerY - (linea * 1.5));
+            ctx.fillText("de la Novia", centerX, centerY - (linea * 0.5));
+            ctx.fillText("Joss ❤️", centerX, centerY + (linea * 0.5));
+            ctx.fillText("Te amooo", centerX, centerY + (linea * 1.5));
+
+            // Escanear los píxeles para saber dónde hay texto
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            
+            // Densidad de corazones fija (cada 6 píxeles) para que queden juntitos
+            const step = 8; 
+
+            for(let y = 0; y < canvas.height; y += step) {
+                for(let x = 0; x < canvas.width; x += step) {
+                    const alpha = imgData[(y * canvas.width + x) * 4 + 3];
+                    if(alpha > 128) { // Si hay texto...
+                        targets.push({x, y});
+                    }
+                }
+            }
+
+            // Desordenar las coordenadas para que el texto se forme de manera orgánica
+            targets.sort(() => Math.random() - 0.5);
+        }
+
+        // 2. Animar un corazón desde el conejito hasta su destino
+        function dispararCorazon(conejo, destino, esDerecho) {
+            const corazon = document.createElement('div');
+            corazon.innerHTML = '💖';
+            corazon.classList.add('corazon');
+            
+            const rect = conejo.getBoundingClientRect();
+            const startX = rect.left + rect.width / 2;
+            const startY = rect.top;
+            
+            document.body.appendChild(corazon);
+            
+            // Animación hacia las coordenadas del texto
+            corazon.animate([
+                { transform: `translate(${startX}px, ${startY}px) scale(0.2)`, opacity: 0 },
+                { transform: `translate(${destino.x - 7}px, ${destino.y - 7}px) scale(1)`, opacity: 1 } // -7px para centrar
+            ], {
+                duration: 1500 + Math.random() * 500, // Tiempo de vuelo aleatorio
+                easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+                fill: 'forwards' // El corazón se queda al terminar
+            });
+
+            // Animación de salto de los conejitos
+            conejo.style.transform = esDerecho ? 'scaleX(-1) translateY(-8px)' : 'translateY(-8px)';
+            setTimeout(() => {
+                conejo.style.transform = esDerecho ? 'scaleX(-1) translateY(0)' : 'translateY(0)';
+            }, 80);
+        }
+
+        // 3. Iniciar todo
+        btnIniciar.addEventListener('click', () => {
+            btnIniciar.style.display = 'none';
+            conejoIzq.style.display = 'block';
+            conejoDer.style.display = 'block';
+            
+            prepararTexto();
+            
+            let index = 0;
+            // Un temporizador rápido para disparar muchos corazones
+            const intervalo = setInterval(() => {
+                if(index >= targets.length) {
+                    clearInterval(intervalo);
+                    return;
+                }
+                
+                // Disparamos 2 corazones al mismo tiempo
+                for(let i = 0; i < 2; i++) {
+                    if(index >= targets.length) break;
+                    
+                    // Turnar a los conejitos
+                    const esDerecho = index % 2 !== 0;
+                    const conejo = esDerecho ? conejoDer : conejoIzq;
+                    
+                    dispararCorazon(conejo, targets[index], esDerecho);
+                    index++;
+                }
+            }, 10);
+        });
+    </script>
+</body>
+</html>
